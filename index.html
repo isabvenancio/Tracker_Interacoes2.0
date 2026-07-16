@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Projetos - Painel de Controle</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <!-- App Shell Container -->
+    <div class="app-container">
+        
+        <!-- Header Section -->
+        <header class="app-header">
+            <div class="header-info">
+                <h1>Gerenciamento de Projetos</h1>
+                <p>Acompanhe interações e performance dos projetos</p>
+            </div>
+            
+            <!-- Navigation Tabs -->
+            <nav class="app-tabs" aria-label="Navegação do Painel">
+                <button class="tab-btn active" data-tab="dashboard" aria-selected="true" role="tab" id="tab-dashboard-btn">
+                    <i data-lucide="layout-dashboard" class="tab-icon"></i>
+                    Dashboard
+                </button>
+                <button class="tab-btn" data-tab="graficos" aria-selected="false" role="tab" id="tab-graficos-btn">
+                    <i data-lucide="bar-chart-3" class="tab-icon"></i>
+                    Gráficos
+                </button>
+                <button class="tab-btn" data-tab="projetos" aria-selected="false" role="tab" id="tab-projetos-btn">
+                    <i data-lucide="folder-kanban" class="tab-icon"></i>
+                    Projetos (Ativo)
+                </button>
+                <button class="tab-btn" data-tab="arquivados" aria-selected="false" role="tab" id="tab-arquivados-btn">
+                    <i data-lucide="archive" class="tab-icon"></i>
+                    Arquivados
+                </button>
+            </nav>
+        </header>
+
+        <!-- KPI Cards Section (Shared across Dashboard, Gráficos, Projetos and Arquivados tabs) -->
+        <section class="kpi-section" aria-label="Indicadores de Desempenho">
+            <div class="kpi-card kpi-ativos">
+                <div class="kpi-icon-wrapper">
+                    <i data-lucide="folder" class="kpi-icon"></i>
+                </div>
+                <div class="kpi-data">
+                    <span class="kpi-value" id="kpi-active-projects">10</span>
+                    <span class="kpi-label">PROJETOS ATIVOS</span>
+                </div>
+            </div>
+            
+            <div class="kpi-card kpi-arquivados">
+                <div class="kpi-icon-wrapper">
+                    <i data-lucide="archive" class="kpi-icon"></i>
+                </div>
+                <div class="kpi-data">
+                    <span class="kpi-value" id="kpi-archived-projects">2</span>
+                    <span class="kpi-label">PROJETOS ARQUIVADOS</span>
+                </div>
+            </div>
+            
+            <div class="kpi-card kpi-interacoes">
+                <div class="kpi-icon-wrapper">
+                    <i data-lucide="message-square" class="kpi-icon"></i>
+                </div>
+                <div class="kpi-data">
+                    <span class="kpi-value" id="kpi-interactions">24</span>
+                    <span class="kpi-label">INTERAÇÕES</span>
+                </div>
+            </div>
+            
+            <div class="kpi-card kpi-respostas">
+                <div class="kpi-icon-wrapper">
+                    <i data-lucide="check-circle" class="kpi-icon"></i>
+                </div>
+                <div class="kpi-data">
+                    <span class="kpi-value" id="kpi-replies">13</span>
+                    <span class="kpi-label">RESPOSTAS</span>
+                </div>
+            </div>
+            
+            <div class="kpi-card kpi-taxa">
+                <div class="kpi-icon-wrapper">
+                    <i data-lucide="trending-up" class="kpi-icon"></i>
+                </div>
+                <div class="kpi-data">
+                    <span class="kpi-value" id="kpi-rate">54%</span>
+                    <span class="kpi-label">TAXA DE INTERAÇÃO</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            
+            <!-- TAB CONTENT: DASHBOARD -->
+            <section id="tab-dashboard" class="tab-content active" aria-labelledby="tab-dashboard-btn">
+                <!-- Alerts / Warning Rows -->
+                <div class="alerts-container">
+                    <div class="alert-card alert-danger">
+                        <div class="alert-icon-wrapper">
+                            <i data-lucide="alert-triangle" class="alert-icon"></i>
+                        </div>
+                        <div class="alert-content">
+                            <h3>Projetos com Prazo Vencido</h3>
+                            <p><strong class="highlight-num">0</strong> projetos precisam de atenção imediata</p>
+                        </div>
+                    </div>
+                    
+                    <div class="alert-card alert-warning" id="alert-no-interactions">
+                        <div class="alert-icon-wrapper">
+                            <i data-lucide="clock" class="alert-icon"></i>
+                        </div>
+                        <div class="alert-content">
+                            <h3>Sem Interação há 7 dias</h3>
+                            <p><strong class="highlight-num">1</strong> projeto está sem acompanhamento • <span class="project-name-link" onclick="openProjectDetailsByName('Portal de Vendas')">Portal de Vendas</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Charts Grid -->
+                <div class="charts-grid">
+                    <!-- Donut: Status Distribution -->
+                    <div class="chart-card">
+                        <h2>Distribuição por Status</h2>
+                        <div class="chart-wrapper donut-wrapper">
+                            <canvas id="chart-status-distribution"></canvas>
+                        </div>
+                        <div class="chart-legend-custom">
+                            <span class="legend-item"><span class="legend-color color-blue"></span> Em Andamento: 8</span>
+                            <span class="legend-item"><span class="legend-color color-gray"></span> Parado: 2</span>
+                            <span class="legend-item"><span class="legend-color color-green"></span> Concluído: 0</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Horizontal Bars: Internal vs External -->
+                    <div class="chart-card">
+                        <h2>Performance: Interno vs Externo</h2>
+                        <div class="chart-wrapper">
+                            <canvas id="chart-performance-io"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Vertical Bars: Interaction Comparison -->
+                    <div class="chart-card">
+                        <h2>Comparativo de Interações</h2>
+                        <div class="chart-wrapper">
+                            <canvas id="chart-interactions-comparison"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Vertical Bars: Avg Completion by Sector -->
+                    <div class="chart-card">
+                        <h2>Média de Conclusão por Setor</h2>
+                        <div class="chart-wrapper">
+                            <canvas id="chart-avg-completion"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- TAB CONTENT: GRAFICOS -->
+            <section id="tab-graficos" class="tab-content" aria-labelledby="tab-graficos-btn">
+                <div class="graphs-detailed-container">
+                    <!-- Full Width: % Concluída -->
+                    <div class="chart-card full-width-card">
+                        <h2>% CONCLUÍDA</h2>
+                        <div class="chart-wrapper main-progress-chart">
+                            <canvas id="chart-percent-completed"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Grid 2 Columns for detailed sub-charts -->
+                    <div class="sub-charts-grid">
+                        <div class="chart-card">
+                            <h2>STMGO % CONCLUÍDA</h2>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-stmgo-progress"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-card">
+                            <h2>PROJETOS RELÂMPAGOS SEMÁFORO</h2>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-lightning-semaphore"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- TAB CONTENT: PROJETOS (ATIVOS) -->
+            <section id="tab-projetos" class="tab-content" aria-labelledby="tab-projetos-btn">
+                <!-- Alerts / Warning Rows duplicate for consistency on Projects tab -->
+                <div class="alerts-container">
+                    <div class="alert-card alert-danger">
+                        <div class="alert-icon-wrapper">
+                            <i data-lucide="alert-triangle" class="alert-icon"></i>
+                        </div>
+                        <div class="alert-content">
+                            <h3>Projetos com Prazo Vencido</h3>
+                            <p><strong class="highlight-num">0</strong> projetos precisam de atenção imediata</p>
+                        </div>
+                    </div>
+                    
+                    <div class="alert-card alert-warning" id="alert-no-interactions-projects">
+                        <div class="alert-icon-wrapper">
+                            <i data-lucide="clock" class="alert-icon"></i>
+                        </div>
+                        <div class="alert-content">
+                            <h3>Sem Interação há 7 dias</h3>
+                            <p><strong class="highlight-num">1</strong> projeto está sem acompanhamento • <span class="project-name-link" onclick="openProjectDetailsByName('Portal de Vendas')">Portal de Vendas</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters & Search Toolbar -->
+                <div class="toolbar-container">
+                    <!-- Dropdowns Row -->
+                    <div class="filters-row">
+                        <div class="filter-item">
+                            <label for="filter-priority-active">Filtros: Prioridade:</label>
+                            <select id="filter-priority-active" aria-label="Filtrar por prioridade">
+                                <option value="Todas">Todas</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Média">Média</option>
+                                <option value="Baixa">Baixa</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label for="filter-type-active">Tipo de Projeto:</label>
+                            <select id="filter-type-active" aria-label="Filtrar por tipo de projeto">
+                                <option value="Todos">Todos</option>
+                                <option value="Normal">Normal</option>
+                                <option value="Rápido">Rápido</option>
+                                <option value="Super Rápido">Super Rápido</option>
+                            </select>
+                        </div>
+                        <div class="filters-tag-wrapper" id="active-filters-tag" style="display:none;">
+                            <span class="badge badge-gray">Filtros ativos</span>
+                        </div>
+                    </div>
+
+                    <!-- Search & Creation Action Row -->
+                    <div class="actions-row">
+                        <div class="quick-add-group">
+                            <input type="text" id="input-quick-add-active" placeholder="Nome do novo projeto (criação rápida)..." aria-label="Criação rápida de projeto">
+                            <button class="btn-toolbar-action btn-blue" id="btn-quick-add-active">
+                                <i data-lucide="plus" class="btn-icon"></i> Rápido
+                            </button>
+                        </div>
+                        
+                        <button class="btn-toolbar-action btn-green" id="btn-open-modal-active">
+                            <i data-lucide="file-plus" class="btn-icon"></i> Novo Projeto
+                        </button>
+                        
+                        <div class="search-input-group">
+                            <i data-lucide="search" class="search-field-icon"></i>
+                            <input type="text" id="input-search-active" placeholder="Pesquisar projeto..." aria-label="Pesquisar projetos">
+                        </div>
+                        
+                        <button class="btn-toolbar-action btn-navy" id="btn-reset-week-active">
+                            Resetar Semana
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Collapsible Category: Projetos Internos -->
+                <div class="collapsible-section-wrapper" id="section-internos-active">
+                    <button class="collapsible-header" aria-expanded="true" aria-controls="table-internos-active">
+                        <i data-lucide="chevron-down" class="collapsible-arrow"></i>
+                        <span>Projetos Internos</span>
+                        <span class="collapsible-count" id="count-internos-active">6</span>
+                    </button>
+                    <div class="collapsible-body" id="table-internos-active">
+                        <table class="project-table table-full-grid">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2">PROJETO</th>
+                                    <th rowspan="2">RESPONSÁVEL</th>
+                                    <th rowspan="2">DATAS</th>
+                                    <th rowspan="2">PROGRESSO</th>
+                                    <th rowspan="2">ETAPA ATUAL</th>
+                                    <th rowspan="2">IMPEDIMENTOS</th>
+                                    <th colspan="5" class="th-centered-group">SEMANA ATUAL</th>
+                                    <th rowspan="2">SEM. ANT.</th>
+                                    <th rowspan="2">AÇÕES</th>
+                                </tr>
+                                <tr class="sub-headers">
+                                    <th>SEG</th>
+                                    <th>TER</th>
+                                    <th>QUA</th>
+                                    <th>QUI</th>
+                                    <th>SEX</th>
+                                </tr>
+                            </thead>
+                            <tbody id="active-internos-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Collapsible Category: Projetos Externos -->
+                <div class="collapsible-section-wrapper" id="section-externos-active">
+                    <button class="collapsible-header" aria-expanded="true" aria-controls="table-externos-active">
+                        <i data-lucide="chevron-down" class="collapsible-arrow"></i>
+                        <span>Projetos Externos</span>
+                        <span class="collapsible-count count-purple" id="count-externos-active">4</span>
+                    </button>
+                    <div class="collapsible-body" id="table-externos-active">
+                        <table class="project-table table-full-grid">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2">PROJETO</th>
+                                    <th rowspan="2">RESPONSÁVEL</th>
+                                    <th rowspan="2">DATAS</th>
+                                    <th rowspan="2">PROGRESSO</th>
+                                    <th rowspan="2">ETAPA ATUAL</th>
+                                    <th rowspan="2">IMPEDIMENTOS</th>
+                                    <th colspan="5" class="th-centered-group">SEMANA ATUAL</th>
+                                    <th rowspan="2">SEM. ANT.</th>
+                                    <th rowspan="2">AÇÕES</th>
+                                </tr>
+                                <tr class="sub-headers">
+                                    <th>SEG</th>
+                                    <th>TER</th>
+                                    <th>QUA</th>
+                                    <th>QUI</th>
+                                    <th>SEX</th>
+                                </tr>
+                            </thead>
+                            <tbody id="active-externos-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tip Banner -->
+                <div class="table-tip-banner" style="margin-top: 24px; border-radius: var(--radius-lg); border: 1px solid var(--color-border);">
+                    <span class="tip-icon">💡</span>
+                    <span class="tip-text">Dica: Clique no <strong class="letter-badge">R</strong> para confirmar a resposta do cliente ou em qualquer linha para gerenciar o projeto.</span>
+                </div>
+            </section>
+            
+            <!-- TAB CONTENT: ARQUIVADOS -->
+            <section id="tab-arquivados" class="tab-content" aria-labelledby="tab-arquivados-btn">
+                <!-- Filters & Search Toolbar Duplicate for Arquivados -->
+                <div class="toolbar-container">
+                    <div class="filters-row">
+                        <div class="filter-item">
+                            <label for="filter-priority-archived">Filtros: Prioridade:</label>
+                            <select id="filter-priority-archived" aria-label="Filtrar por prioridade (Arquivados)">
+                                <option value="Todas">Todas</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Média">Média</option>
+                                <option value="Baixa">Baixa</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label for="filter-type-archived">Tipo de Projeto:</label>
+                            <select id="filter-type-archived" aria-label="Filtrar por tipo de projeto (Arquivados)">
+                                <option value="Todos">Todos</option>
+                                <option value="Normal">Normal</option>
+                                <option value="Rápido">Rápido</option>
+                                <option value="Super Rápido">Super Rápido</option>
+                            </select>
+                        </div>
+                        <div class="filters-tag-wrapper" id="archived-filters-tag" style="display:none;">
+                            <span class="badge badge-gray">Filtros ativos</span>
+                        </div>
+                    </div>
+
+                    <div class="actions-row">
+                        <div class="quick-add-group">
+                            <input type="text" id="input-quick-add-archived" placeholder="Nome do novo projeto (criação rápida)..." aria-label="Criação rápida de projeto (Arquivados)">
+                            <button class="btn-toolbar-action btn-blue" id="btn-quick-add-archived">
+                                <i data-lucide="plus" class="btn-icon"></i> Rápido
+                            </button>
+                        </div>
+                        
+                        <button class="btn-toolbar-action btn-green" id="btn-open-modal-archived">
+                            <i data-lucide="file-plus" class="btn-icon"></i> Novo Projeto
+                        </button>
+                        
+                        <div class="search-input-group">
+                            <i data-lucide="search" class="search-field-icon"></i>
+                            <input type="text" id="input-search-archived" placeholder="Pesquisar projeto..." aria-label="Pesquisar projetos (Arquivados)">
+                        </div>
+                        
+                        <button class="btn-toolbar-action btn-navy" id="btn-reset-week-archived">
+                            Resetar Semana
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Collapsible Category: Projetos Internos (Arquivados) -->
+                <div class="collapsible-section-wrapper" id="section-internos-archived">
+                    <button class="collapsible-header" aria-expanded="true" aria-controls="table-internos-archived">
+                        <i data-lucide="chevron-down" class="collapsible-arrow"></i>
+                        <span>Projetos Internos</span>
+                        <span class="collapsible-count" id="count-internos-archived">1</span>
+                    </button>
+                    <div class="collapsible-body" id="table-internos-archived">
+                        <table class="project-table table-full-grid">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2">PROJETO</th>
+                                    <th rowspan="2">RESPONSÁVEL</th>
+                                    <th rowspan="2">DATAS</th>
+                                    <th rowspan="2">PROGRESSO</th>
+                                    <th rowspan="2">ETAPA ATUAL</th>
+                                    <th rowspan="2">IMPEDIMENTOS</th>
+                                    <th colspan="5" class="th-centered-group">SEMANA ATUAL</th>
+                                    <th rowspan="2">SEM. ANT.</th>
+                                    <th rowspan="2">AÇÕES</th>
+                                </tr>
+                                <tr class="sub-headers">
+                                    <th>SEG</th>
+                                    <th>TER</th>
+                                    <th>QUA</th>
+                                    <th>QUI</th>
+                                    <th>SEX</th>
+                                </tr>
+                            </thead>
+                            <tbody id="archived-internos-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Collapsible Category: Projetos Externos (Arquivados) -->
+                <div class="collapsible-section-wrapper" id="section-externos-archived">
+                    <button class="collapsible-header" aria-expanded="true" aria-controls="table-externos-archived">
+                        <i data-lucide="chevron-down" class="collapsible-arrow"></i>
+                        <span>Projetos Externos</span>
+                        <span class="collapsible-count count-purple" id="count-externos-archived">1</span>
+                    </button>
+                    <div class="collapsible-body" id="table-externos-archived">
+                        <table class="project-table table-full-grid">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2">PROJETO</th>
+                                    <th rowspan="2">RESPONSÁVEL</th>
+                                    <th rowspan="2">DATAS</th>
+                                    <th rowspan="2">PROGRESSO</th>
+                                    <th rowspan="2">ETAPA ATUAL</th>
+                                    <th rowspan="2">IMPEDIMENTOS</th>
+                                    <th colspan="5" class="th-centered-group">SEMANA ATUAL</th>
+                                    <th rowspan="2">SEM. ANT.</th>
+                                    <th rowspan="2">AÇÕES</th>
+                                </tr>
+                                <tr class="sub-headers">
+                                    <th>SEG</th>
+                                    <th>TER</th>
+                                    <th>QUA</th>
+                                    <th>QUI</th>
+                                    <th>SEX</th>
+                                </tr>
+                            </thead>
+                            <tbody id="archived-externos-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+        </main>
+
+        <!-- Dynamic Drawer (Slide-out panel for project details - UPDATED Layout) -->
+        <div class="drawer-overlay" id="project-drawer-overlay"></div>
+        <aside class="project-drawer" id="project-drawer" aria-hidden="true" role="dialog" aria-modal="true">
+            <header class="drawer-header">
+                <div class="drawer-header-left">
+                    <h2 id="drawer-project-title">App Mobile Redesign</h2>
+                    <div class="drawer-status-badges" id="drawer-status-badges">
+                        <span class="badge badge-success">Concluido</span>
+                        <span class="badge badge-purple">Externo</span>
+                    </div>
+                </div>
+                <button class="btn-close-drawer" id="btn-close-drawer" aria-label="Fechar detalhes do projeto">
+                    <i data-lucide="x"></i>
+                </button>
+            </header>
+            
+            <div class="drawer-body">
+                <!-- Section: Cronograma (NEW) -->
+                <section class="drawer-section">
+                    <h3>CRONOGRAMA</h3>
+                    <div class="cronograma-row">
+                        <div class="input-date-wrapper">
+                            <label for="drawer-start-date">Início</label>
+                            <input type="text" id="drawer-start-date" value="01/03">
+                        </div>
+                        <div class="input-date-wrapper">
+                            <label for="drawer-end-date">Término</label>
+                            <input type="text" id="drawer-end-date" value="28/03">
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Section: Progresso do Projeto (NEW Donut Graph style) -->
+                <section class="drawer-section">
+                    <h3>PROGRESSO DO PROJETO</h3>
+                    <div class="progress-donut-container">
+                        <div class="progress-donut-svg-wrapper">
+                            <svg class="progress-ring" width="140" height="140">
+                                <circle class="progress-ring-bg" stroke="#f1f5f9" stroke-width="10" fill="transparent" r="55" cx="70" cy="70" />
+                                <circle class="progress-ring-circle" id="drawer-donut-ring" stroke="#1e5adb" stroke-width="10" fill="transparent" r="55" cx="70" cy="70" stroke-linecap="round" />
+                            </svg>
+                            <div class="donut-text-overlay">
+                                <span class="donut-percent" id="drawer-completion-percent">100%</span>
+                                <span class="donut-sub">Conclusão</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Section: Resumo de Interações -->
+                <section class="drawer-section">
+                    <h3>RESUMO DE INTERAÇÕES</h3>
+                    
+                    <div class="interaction-cards-row">
+                        <div class="interaction-mini-card current-week">
+                            <span class="mini-label">Semana Atual</span>
+                            <span class="mini-value" id="drawer-current-week-value">0/5</span>
+                        </div>
+                        <div class="interaction-mini-card previous-week">
+                            <span class="mini-label">Semana Anterior</span>
+                            <span class="mini-value" id="drawer-previous-week-value">0/5</span>
+                        </div>
+                    </div>
+                    
+                    <p class="weekday-list-title">Dias com Interação (Semana Atual):</p>
+                    <ul class="weekday-list" id="drawer-weekday-list">
+                        <!-- SEG - SEX items rendered dynamically -->
+                    </ul>
+                </section>
+                
+                <!-- Section: Responsável -->
+                <section class="drawer-section">
+                    <h3>RESPONSÁVEL</h3>
+                    <div class="responsible-row">
+                        <div class="responsible-avatar" id="drawer-responsible-avatar">GF</div>
+                        <div class="responsible-fields">
+                            <div class="input-group">
+                                <input type="text" id="drawer-responsible-name" value="Gabriel Freitas" aria-label="Nome do responsável">
+                            </div>
+                            <div class="input-group">
+                                <input type="text" id="drawer-responsible-role" value="UX Designer" aria-label="Cargo do responsável">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Section: Etapa Atual -->
+                <section class="drawer-section">
+                    <h3>ETAPA ATUAL</h3>
+                    <div class="input-group">
+                        <input type="text" id="drawer-current-stage" value="Concluido" aria-label="Etapa atual do projeto">
+                    </div>
+                </section>
+                
+                <!-- Section: Impedimentos -->
+                <section class="drawer-section">
+                    <h3>IMPEDIMENTOS</h3>
+                    <div class="input-group">
+                        <textarea id="drawer-impediments" rows="3" placeholder="Descreva os bloqueios ou impedimentos do projeto" aria-label="Impedimentos do projeto"></textarea>
+                    </div>
+                </section>
+            </div>
+            
+            <footer class="drawer-footer">
+                <button class="btn-action btn-pdf" id="btn-export-pdf">
+                    <i data-lucide="download"></i>
+                    Exportar como PDF
+                </button>
+                <button class="btn-action btn-sharepoint" id="btn-sharepoint">
+                    <i data-lucide="external-link"></i>
+                    Arquivo no SharePoint
+                </button>
+            </footer>
+        </aside>
+
+        <!-- FULL NOVO PROJETO MODAL (NEW) -->
+        <div class="modal-overlay" id="new-project-modal-overlay"></div>
+        <div class="modal-box" id="new-project-modal" aria-hidden="true" role="dialog" aria-modal="true">
+            <header class="modal-header">
+                <h2>Novo Projeto</h2>
+                <button class="btn-close-modal" id="btn-close-modal" aria-label="Fechar formulário de novo projeto">
+                    <i data-lucide="x"></i>
+                </button>
+            </header>
+            <form id="form-new-project" class="modal-form">
+                
+                <div class="form-row">
+                    <div class="form-field full-width">
+                        <label for="form-project-name">Nome do Projeto <span class="required">*</span></label>
+                        <input type="text" id="form-project-name" placeholder="Ex: Sistema de Monitoramento" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-field full-width">
+                        <label>Setor <span class="required">*</span></label>
+                        <div class="toggle-button-group">
+                            <button type="button" class="btn-toggle active" data-value="Interno" id="btn-toggle-interno">Interno</button>
+                            <button type="button" class="btn-toggle" data-value="Externo" id="btn-toggle-externo">Externo</button>
+                        </div>
+                        <input type="hidden" id="form-project-sector" value="Interno">
+                    </div>
+                </div>
+
+                <div class="form-row col-2">
+                    <div class="form-field">
+                        <label for="form-start-date">Data de Início <span class="required">*</span></label>
+                        <input type="text" id="form-start-date" placeholder="DD/MM" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="form-end-date">Data de Término <span class="required">*</span></label>
+                        <input type="text" id="form-end-date" placeholder="DD/MM" required>
+                    </div>
+                </div>
+
+                <div class="form-row col-2">
+                    <div class="form-field">
+                        <label for="form-priority">Prioridade <span class="required">*</span></label>
+                        <select id="form-priority" required>
+                            <option value="Média" selected>🟡 Média</option>
+                            <option value="Alta">🔴 Alta</option>
+                            <option value="Baixa">🔵 Baixa</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="form-project-type">Tipo de Projeto <span class="required">*</span></label>
+                        <select id="form-project-type" required>
+                            <option value="Normal" selected>Normal</option>
+                            <option value="Rápido">Rápido</option>
+                            <option value="Super Rápido">Super Rápido</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row col-2">
+                    <div class="form-field">
+                        <label for="form-responsible-name">Nome do Responsável <span class="required">*</span></label>
+                        <input type="text" id="form-responsible-name" placeholder="Ex: Ana Silva" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="form-responsible-role">Cargo <span class="required">*</span></label>
+                        <input type="text" id="form-responsible-role" placeholder="Ex: Tech Lead" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-field full-width">
+                        <label for="form-initial-stage">Etapa Inicial <span class="required">*</span></label>
+                        <input type="text" id="form-initial-stage" value="Planejamento" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-modal btn-cancel" id="btn-cancel-modal">Cancelar</button>
+                    <button type="submit" class="btn-modal btn-submit">Criar Projeto</button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+    
+    <!-- Script Logic -->
+    <script src="script.js"></script>
+</body>
+</html>
