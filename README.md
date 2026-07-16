@@ -21,7 +21,7 @@ Para rodar a aplicação localmente, basta:
 ### 📈 Dashboard Analítico (Guia de Gráficos)
 O dashboard compila os dados e apresenta os seguintes indicadores visuais idênticos ao modelo planejado:
 * **Gráfico Geral (% Concluída):** Relação de progresso de cada projeto com legenda de cores inteligente
-* **Gráfico STMGO (Projetos Internos):** Visualização em barras azuis focada nos projetos internos.
+* **Gráfico (Projetos Internos):** Visualização em barras azuis focada nos projetos internos.
 * **Projetos Relâmpagos (Semáforo):** Gráfico em barras pretas para identificar rapidamente os projetos de tiro curto.
 * **Cards de Alerta:** Destaques rápidos para projetos com "Prazo Vencido" ou "Sem Interação há 7 dias".
 
